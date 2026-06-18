@@ -1,4 +1,15 @@
 from datetime import datetime
+import os
+from dotenv import load_dotenv
+from groq import Groq
+
+load_dotenv()
+
+client = Groq(
+    api_key=os.environ.get("GROQ_API_KEY"),
+)
+
+
 file = input("What is the log file name you would like to analyze? (do not include .log)").lower()
 report_file = input("What file would you like the analysis to be in? (do not include .txt)").lower()
 failed_attempts = {}
@@ -96,8 +107,26 @@ report += "-"*50 + '\n'
 with open(f"{report_file}.txt", "w")as file:
     file.write(report)
 
+with open(f"{report_file}.txt", "r")as file:
+    data_prompt = file.read()
+
+chat_completion = client.chat.completions.create(
+    messages = [
+        {
+            "role": "user",
+            "content": (f"From the provided information please provide a analysis on the current situation, Look at this with the lens of an professional AI sec specialist. What type of attack pattern this suggests including the time the likely reason for this, how dangerous and severe this is, along side what action would benefit or should be taken currently. Data: {data_prompt}"),
+        }
+    ],
+    model="llama-3.3-70b-versatile",
+)
+
+
 
 print("Analysis Complete.".center(50))
 print('-'*50)
 print(f"Report created in: {report_file}.txt".center(50))
+print('-'*50)
+print("Report Analysis by Groq:".center(50))
+print('\n')
+print(chat_completion.choices[0].message.content.center(50))
 print('-'*50)
